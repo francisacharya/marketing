@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Marketing Hub
 
-## Getting Started
+Centralized Digital Marketing & Lead Management Hub — a modular, full-stack platform for multi-platform campaigns, unified leads, landing pages, and bulk SMS.
 
-First, run the development server:
+## Tech Stack
+
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Shadcn/ui, Lucide React, Recharts
+- **Backend:** Next.js API Routes & Server Actions (modular services, separable to Fastify/Express)
+- **Database:** PostgreSQL + Prisma ORM
+- **Queue:** Redis + BullMQ (async bulk SMS)
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 20+
+- PostgreSQL
+- Redis (for SMS queue)
+
+### Setup
 
 ```bash
+npm install
+cp .env.example .env
+npm run db:push
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000), [http://localhost:3000/dashboard](http://localhost:3000/dashboard), and [http://localhost:3000/demo-landing](http://localhost:3000/demo-landing).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Architecture
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+src/
+├── app/                    # Next.js App Router (pages + API routes)
+├── components/             # UI, dashboard, landing components
+├── lib/                    # db, config, queue, encryption
+├── repositories/           # Prisma data access layer
+├── services/               # Business logic & external APIs
+└── types/                  # Shared TypeScript types
+```
 
-## Learn More
+## API Endpoints
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/leads/capture` | Capture lead from landing page form |
+| PATCH | `/api/leads/[id]/status` | Update lead pipeline status |
+| POST | `/api/leads/import` | Bulk import leads from Excel |
+| POST | `/api/campaigns/[id]/toggle` | Pause/resume campaign via ad APIs |
+| POST | `/api/sms/bulk` | Queue bulk SMS via Sparrow |
+| GET/POST | `/api/webhooks/meta` | Meta Lead Gen webhook |
+| POST | `/api/webhooks/linkedin` | LinkedIn Lead Form webhook |

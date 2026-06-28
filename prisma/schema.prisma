@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+  LINKEDIN
+  YOUTUBE
+  LANDING_PAGE
+}
+
+enum OAuthProvider {
+  META
+  LINKEDIN
+  GOOGLE_ADS
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  WON
+}
+
+enum SmsStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  accounts  Account[]
+}
+
+model Account {
+  id                    String        @id @default(cuid())
+  userId                String
+  provider              OAuthProvider
+  providerAccountId     String
+  encryptedAccessToken  String        @db.Text
+  encryptedRefreshToken String?       @db.Text
+  tokenExpiresAt        DateTime?
+  scopes                String[]
+  metadata              Json?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaigns             Campaign[]
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Campaign {
+  id                 String         @id @default(cuid())
+  accountId          String?
+  externalCampaignId String?
+  name               String
+  platform           Platform
+  budget             Decimal        @default(0) @db.Decimal(12, 2)
+  status             CampaignStatus @default(DRAFT)
+  impressions        Int            @default(0)
+  clicks             Int            @default(0)
+  spend              Decimal        @default(0) @db.Decimal(12, 2)
+  conversions        Int            @default(0)
+  utmCampaign        String?
+  utmSource          String?
+  utmMedium          String?
+  metadata           Json?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  account            Account?       @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  leads              Lead[]
+  landingPages       LandingPage[]
+
+  @@index([platform, status])
+  @@index([utmCampaign])
+}
+
+model Lead {
+  id             String     @id @default(cuid())
+  campaignId     String?
+  sourcePlatform Platform
+  name           String
+  email          String?
+  phone          String?
+  status         LeadStatus @default(NEW)
+  metadata       Json?
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
+  utmContent     String?
+  utmTerm        String?
+  landingPageId  String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  campaign       Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  landingPage    LandingPage? @relation(fields: [landingPageId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([sourcePlatform])
+  @@index([createdAt])
+  @@index([campaignId])
+}
+
+model LandingPage {
+  id           String   @id @default(cuid())
+  campaignId   String?
+  slug         String   @unique
+  title        String
+  description  String?
+  htmlContent  String?  @db.Text
+  jsonConfig   Json?
+  views        Int      @default(0)
+  submissions  Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  campaign     Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  leads        Lead[]
+
+  @@index([slug])
+}
+
+model SmsLog {
+  id                 String    @id @default(cuid())
+  recipient          String
+  message            String    @db.Text
+  status             SmsStatus @default(PENDING)
+  providerResponseId String?
+  errorMessage       String?
+  batchId            String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([status])
+  @@index([batchId])
+  @@index([recipient])
+}
+
+model NotificationEvent {
+  id        String   @id @default(cuid())
+  type      String
+  payload   Json
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([type, read])
+  @@index([createdAt])
+}

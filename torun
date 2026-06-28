@@ -1,0 +1,4 @@
+cp .env.example .env          # Configure DATABASE_URL, API keys, ENCRYPTION_KEY
+npm run db:push               # Push schema to PostgreSQL
+npm run db:seed               # Seed demo data (campaigns, leads, landing page)
+npm run dev 
